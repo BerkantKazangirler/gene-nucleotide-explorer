@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph3D, { type ForceGraphMethods } from "react-force-graph-3d";
 import type { Transcript } from "@/types";
 import type { HoverTarget } from "./geometry";
-import { buildGraph, type GeneLink, type GeneNode } from "./graphData";
+import { useTranslation } from "react-i18next";
+import { buildGraph, nodeTooltip, type GeneLink, type GeneNode } from "./graphData";
 import { REGION_COLORS } from "./helix";
 import { makeTextSprite } from "./textSprite";
 
@@ -27,6 +28,7 @@ const NODE_COLORS = {
 
 export default function GeneGraph(props: GeneGraphProps) {
   const { symbol, transcripts, selectedId, hovered, pinned, onHover, onPin, onSelectTranscript } = props;
+  const { t } = useTranslation();
   const wrap = useRef<HTMLDivElement>(null);
   const fg = useRef<ForceGraphMethods<GeneNode, GeneLink> | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -93,7 +95,7 @@ export default function GeneGraph(props: GeneGraphProps) {
               n.kind === "exon" ? (n.coding ? REGION_COLORS.cds : REGION_COLORS.utr) : NODE_COLORS[n.kind as keyof typeof NODE_COLORS];
             return onSelected(n) ? base : `${base}55`;
           }}
-          nodeLabel={(n) => `<div class="graph-tip">${n.tooltip}</div>`}
+          nodeLabel={(n) => `<div class="graph-tip">${nodeTooltip(n, t)}</div>`}
           nodeThreeObjectExtend
           nodeThreeObject={(n) => {
             const size = n.kind === "gene" ? 8 : n.kind === "exon" ? 4.2 : 5;

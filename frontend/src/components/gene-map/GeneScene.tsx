@@ -1,6 +1,7 @@
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import * as THREE from "three";
 import type { Transcript } from "@/types";
 import { formatNumber } from "@/utils/format";
@@ -48,6 +49,7 @@ const FOV = 36;
 const BG = "#10242e";
 
 export default function GeneScene(props: GeneSceneProps) {
+  const { t } = useTranslation();
   const reduced = usePrefersReducedMotion();
   const blocks = useMemo(() => transcriptBlocks(props.transcript), [props.transcript]);
   const width = props.bases ? props.bases.sequence.length * BASE_RISE : OVERVIEW_WIDTH;
@@ -61,7 +63,7 @@ export default function GeneScene(props: GeneSceneProps) {
         props.onHover(null);
         props.onHoverBase(null);
       }}
-      aria-label={props.bases ? "Seçilen bölgenin baz çiftleri" : "Genin 3B çift sarmal haritası"}
+      aria-label={props.bases ? t("map.ariaBases") : t("map.ariaHelix")}
     >
       <color attach="background" args={[BG]} />
       <hemisphereLight args={["#cfe3ff", "#0b1a22", 0.7]} />
@@ -269,6 +271,7 @@ function BasesHelix({
   blocks: Block[];
   onHoverBase: (b: BaseHover | null) => void;
 }) {
+  const { t } = useTranslation();
   const seq = win.sequence.toUpperCase();
   const n = seq.length;
   const xAt = (i: number) => (i - (n - 1) / 2) * BASE_RISE;
@@ -336,13 +339,14 @@ function BasesHelix({
   const runs = useMemo(() => {
     const out: { from: number; to: number; text: string; color: string }[] = [];
     info.forEach((b, i) => {
-      const text = b.exon != null ? `Ekzon ${b.exon}${b.region === "cds" ? " (CDS)" : " (UTR)"}` : "İntron";
+      const text =
+        b.exon != null ? `${t("map.sceneExon", { n: b.exon })}${b.region === "cds" ? " (CDS)" : " (UTR)"}` : t("map.sceneIntron");
       const last = out[out.length - 1];
       if (last && last.text === text) last.to = i;
       else out.push({ from: i, to: i, text, color: b.region === "intron" ? REGION_COLORS.intronLine : REGION_COLORS[b.region] });
     });
     return out;
-  }, [info]);
+  }, [info, t]);
 
   const move = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();

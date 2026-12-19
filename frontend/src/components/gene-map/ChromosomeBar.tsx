@@ -1,7 +1,9 @@
+import { useTranslation } from "react-i18next";
 import type { GeneSummary } from "@/types";
 import { formatLength } from "@/utils/format";
 
 export const ChromosomeBar = ({ gene }: { gene: GeneSummary }) => {
+  const { t } = useTranslation();
   const total = gene.chromosome_length;
   if (!total || !gene.seq_start || !gene.seq_stop) return null;
   const left = (gene.seq_start / total) * 100;
@@ -14,9 +16,7 @@ export const ChromosomeBar = ({ gene }: { gene: GeneSummary }) => {
       </div>
       <div className="mt-1 flex justify-between text-[12px] text-ink-soft">
         <span>0</span>
-        <span>
-          Kromozom {gene.chromosome}, {formatLength(total)}
-        </span>
+        <span>{t("detail.chromosomeScale", { chr: gene.chromosome ?? "?", len: formatLength(total) })}</span>
       </div>
     </div>
   );

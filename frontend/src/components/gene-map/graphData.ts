@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { Transcript } from "@/types";
 import { formatNumber } from "@/utils/format";
 import { transcriptBlocks } from "./geometry";
@@ -8,7 +9,9 @@ export interface GeneNode {
   id: string;
   kind: NodeKind;
   label: string;
-  tooltip: string;
+  product?: string | null;
+  exonCount?: number;
+  transcriptCount?: number;
   exonIn?: Record<string, number>;
   coding?: boolean;
   length?: number;
@@ -33,7 +36,7 @@ export function buildGraph(symbol: string, transcripts: Transcript[]) {
     id: geneId,
     kind: "gene",
     label: symbol,
-    tooltip: `<b>${esc(symbol)}</b><br>${transcripts.length} transkript`,
+    transcriptCount: transcripts.length,
   });
 
   const unique = new Map<string, { start: number; end: number }>();
@@ -44,7 +47,6 @@ export function buildGraph(symbol: string, transcripts: Transcript[]) {
       id: `exon:${key}`,
       kind: "exon",
       label: `E${i + 1}`,
-      tooltip: "",
       exonIn: {},
       coding: false,
       length: e.end - e.start + 1,
@@ -57,7 +59,8 @@ export function buildGraph(symbol: string, transcripts: Transcript[]) {
       id: tid,
       kind: "transcript",
       label: t.id,
-      tooltip: `<b>${esc(t.id)}</b>${t.product ? `<br>${esc(t.product)}` : ""}<br>${t.exons.length} ekzon`,
+      product: t.product,
+      exonCount: t.exons.length,
     });
     links.push({ source: geneId, target: tid, kind: "gene-transcript", transcript: t.id });
 
@@ -78,25 +81,31 @@ export function buildGraph(symbol: string, transcripts: Transcript[]) {
           id: pid,
           kind: "protein",
           label: t.cds.protein_id ?? "protein",
-          tooltip: "",
           transcripts: [t.id],
         });
       links.push({ source: tid, target: pid, kind: "transcript-protein", transcript: t.id });
     }
   }
 
-  for (const n of nodes.values()) {
-    if (n.kind === "exon") {
+  return { nodes: [...nodes.values()], links };
+}
+
+/** HTML tooltip for a graph node, built when it is shown so it follows the current language. */
+export function nodeTooltip(n: GeneNode, t: TFunction): string {
+  switch (n.kind) {
+    case "gene":
+      return `<b>${esc(n.label)}</b><br>${t("units.transcripts", { count: n.transcriptCount ?? 0 })}`;
+    case "transcript":
+      return `<b>${esc(n.label)}</b>${n.product ? `<br>${esc(n.product)}` : ""}<br>${t("units.exons", { count: n.exonCount ?? 0 })}`;
+    case "exon": {
       const [s, e] = n.id.slice(5).split("-").map(Number);
       const uses = Object.entries(n.exonIn!)
-        .map(([tid, num]) => `${esc(tid)}: ${num}. ekzon`)
+        .map(([tid, num]) => t("graph.exonUse", { id: esc(tid), n: num }))
         .join("<br>");
-      n.tooltip = `<b>${n.label}</b> ${n.coding ? "(proteine çevrilen kısım var)" : "(proteine çevrilmez)"}<br>${formatNumber(s)}–${formatNumber(e)}, ${formatNumber(n.length!)} baz<br>${uses}`;
+      const kind = n.coding ? t("graph.exonCoding") : t("graph.exonNoncoding");
+      return `<b>${n.label}</b> ${kind}<br>${formatNumber(s)}–${formatNumber(e)}, ${t("units.bases", { n: formatNumber(n.length!) })}<br>${uses}`;
     }
-    if (n.kind === "protein") {
-      n.tooltip = `<b>${esc(n.label)}</b><br>Protein, kodlayan transkriptler:<br>${n.transcripts!.map(esc).join("<br>")}`;
-    }
+    case "protein":
+      return `<b>${esc(n.label)}</b><br>${t("graph.proteinTip")}<br>${n.transcripts!.map(esc).join("<br>")}`;
   }
-
-  return { nodes: [...nodes.values()], links };
 }

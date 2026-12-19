@@ -1,14 +1,15 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useFetch } from "@/hooks/useFetch";
 import type { SearchResponse } from "@/types";
 import { formatLength } from "@/utils/format";
 
 const EXAMPLES = ["MEFV", "BRCA1", "TP53", "CFTR", "HBB"];
 const ORGANISMS = [
-  { value: "", label: "Tüm türler" },
-  { value: "Homo sapiens", label: "İnsan" },
-  { value: "Mus musculus", label: "Fare" },
-];
+  { value: "", label: "common.allSpecies" },
+  { value: "Homo sapiens", label: "common.human" },
+  { value: "Mus musculus", label: "common.mouse" },
+] as const;
 
 interface Props {
   query: string;
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export const SearchLayout = ({ query, organism, onSearch, onOpen }: Props) => {
+  const { t } = useTranslation();
   const url = query
     ? `/api/search?q=${encodeURIComponent(query)}${organism ? `&organism=${encodeURIComponent(organism)}` : ""}`
     : null;
@@ -34,33 +36,31 @@ export const SearchLayout = ({ query, organism, onSearch, onOpen }: Props) => {
   if (!query) {
     return (
       <div className="pt-8 max-w-3xl">
-        <h1 className="text-xl font-semibold">Gen arama</h1>
+        <h1 className="text-xl font-semibold">{t("search.title")}</h1>
         <p className="mt-2 text-ink-soft leading-relaxed">
-          NCBI Gene veritabanında gen sembolü (MEFV gibi) ya da Gene ID (4210 gibi) ile arama yapılır. Bir sonuca
-          tıklandığında genin kromozom üzerindeki yeri, transkriptleri, ekzon ve intron yapısı, proteine çevrilen bölgeleri
-          ve nükleotid dizisi görüntülenir.
+          {t("search.intro")}
         </p>
         <form onSubmit={submit} className="mt-6">
           <div className="flex gap-2">
             <label className="sr-only" htmlFor="home-q">
-              Gen sembolü veya numarası
+              {t("search.inputLabel")}
             </label>
             <input
               id="home-q"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Örneğin MEFV veya 4210"
+              placeholder={t("search.placeholder")}
               autoComplete="off"
               spellCheck={false}
               autoFocus
               className="flex-1 min-w-0 h-14 rounded-xl border border-line bg-paper px-4 text-lg font-medium placeholder:text-ink-soft/60 focus:outline-none focus:border-base-c"
             />
-            <button className="h-14 px-6 rounded-xl bg-ink text-paper font-bold hover:bg-base-c transition-colors">Ara</button>
+            <button className="h-14 px-6 rounded-xl bg-ink text-paper font-bold hover:bg-base-c transition-colors">{t("common.search")}</button>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
             <fieldset className="flex rounded-lg border border-line p-0.5 bg-paper">
-              <legend className="sr-only">Tür</legend>
+              <legend className="sr-only">{t("common.species")}</legend>
               {ORGANISMS.map((o) => (
                 <label
                   key={o.value}
@@ -73,12 +73,12 @@ export const SearchLayout = ({ query, organism, onSearch, onOpen }: Props) => {
                     checked={org === o.value}
                     onChange={() => setOrg(o.value)}
                   />
-                  {o.label}
+                  {t(o.label)}
                 </label>
               ))}
             </fieldset>
             <div className="flex flex-wrap items-center gap-2 text-ink-soft">
-              <span>Dene:</span>
+              <span>{t("search.try")}</span>
               {EXAMPLES.map((ex) => (
                 <button
                   type="button"
@@ -103,11 +103,11 @@ export const SearchLayout = ({ query, organism, onSearch, onOpen }: Props) => {
   return (
     <div className="pt-6" aria-live="polite">
       <h1 className="text-xl font-semibold">
-        Arama sonuçları: <span className="font-normal">{query}</span>
+        {t("search.resultsTitle")} <span className="font-normal">{query}</span>
         {organism && <span className="font-normal text-ink-soft"> ({organism})</span>}
       </h1>
 
-      {state.status === "loading" && <p className="mt-4 text-ink-soft">Aranıyor…</p>}
+      {state.status === "loading" && <p className="mt-4 text-ink-soft">{t("search.searching")}</p>}
       {state.status === "error" && (
         <div className="mt-4">
           <Notice tone="error">{state.error}</Notice>
@@ -116,8 +116,7 @@ export const SearchLayout = ({ query, organism, onSearch, onOpen }: Props) => {
       {state.status === "success" && state.data.results.length === 0 && (
         <div className="mt-4">
           <Notice>
-            “{state.data.query}” için sonuç bulunamadı. Gen sembolünü kontrol edin ya da tür filtresini “Tüm türler” yapın.
-            Enzim adları (EcoRI gibi) bu aramada geçerli değildir.
+            {t("search.noResults", { query: state.data.query, all: t("common.allSpecies") })}
           </Notice>
         </div>
       )}
@@ -125,19 +124,19 @@ export const SearchLayout = ({ query, organism, onSearch, onOpen }: Props) => {
         <>
           <p className="mt-1 text-sm text-ink-soft">
             {state.data.total > state.data.results.length
-              ? `${state.data.total} kayıt bulundu, ilk ${state.data.results.length} tanesi gösteriliyor.`
-              : `${state.data.results.length} kayıt bulundu.`}
+              ? t("search.foundShown", { total: state.data.total, shown: state.data.results.length })
+              : t("search.found", { count: state.data.results.length })}
           </p>
           <div className="mt-4 overflow-x-auto border border-line rounded">
             <table className="w-full text-sm">
               <thead className="bg-sheet text-left text-ink-soft">
                 <tr>
-                  <th className="px-3 py-2 font-semibold">Sembol</th>
-                  <th className="px-3 py-2 font-semibold">Açıklama</th>
-                  <th className="px-3 py-2 font-semibold">Tür</th>
-                  <th className="px-3 py-2 font-semibold">Konum</th>
-                  <th className="px-3 py-2 font-semibold text-right">Ekzon</th>
-                  <th className="px-3 py-2 font-semibold text-right">Uzunluk</th>
+                  <th className="px-3 py-2 font-semibold">{t("search.colSymbol")}</th>
+                  <th className="px-3 py-2 font-semibold">{t("search.colDescription")}</th>
+                  <th className="px-3 py-2 font-semibold">{t("search.colSpecies")}</th>
+                  <th className="px-3 py-2 font-semibold">{t("search.colLocation")}</th>
+                  <th className="px-3 py-2 font-semibold text-right">{t("search.colExons")}</th>
+                  <th className="px-3 py-2 font-semibold text-right">{t("search.colLength")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -170,7 +169,7 @@ export const SearchLayout = ({ query, organism, onSearch, onOpen }: Props) => {
                     <td className="px-3 py-2 whitespace-nowrap">{r.map_location ?? "—"}</td>
                     <td className="px-3 py-2 text-right">{r.exon_count > 0 ? r.exon_count : "—"}</td>
                     <td className="px-3 py-2 text-right whitespace-nowrap">
-                      {r.has_location ? formatLength(r.length) : "konum yok"}
+                      {r.has_location ? formatLength(r.length) : t("search.noLocation")}
                     </td>
                   </tr>
                 ))}

@@ -1,10 +1,8 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { LanguageSwitch } from "./language-switch";
 
-const ORGANISMS = [
-  { value: "", label: "Tüm türler" },
-  { value: "Homo sapiens", label: "Homo sapiens" },
-  { value: "Mus musculus", label: "Mus musculus" },
-];
+const ORGANISMS = ["Homo sapiens", "Mus musculus"];
 
 interface Props {
   query: string;
@@ -16,6 +14,7 @@ interface Props {
 }
 
 export const Navbar = ({ query, organism, showSearch, onHome, onSearch, onOpenData }: Props) => {
+  const { t } = useTranslation();
   const [text, setText] = useState(query);
   const [org, setOrg] = useState(organism);
 
@@ -34,19 +33,19 @@ export const Navbar = ({ query, organism, showSearch, onHome, onSearch, onOpenDa
         {showSearch && (
           <form onSubmit={submit} role="search" className="flex flex-1 min-w-[280px] max-w-2xl">
             <label className="sr-only" htmlFor="q">
-              Gen sembolü veya Gene ID
+              {t("nav.searchLabel")}
             </label>
             <input
               id="q"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Gen sembolü veya Gene ID, ör. MEFV"
+              placeholder={t("nav.searchPlaceholder")}
               autoComplete="off"
               spellCheck={false}
               className="flex-1 min-w-0 h-9 border border-line border-r-0 rounded-l px-3 bg-paper focus:outline-none focus:border-base-c"
             />
             <label className="sr-only" htmlFor="organism">
-              Tür
+              {t("common.species")}
             </label>
             <select
               id="organism"
@@ -54,21 +53,25 @@ export const Navbar = ({ query, organism, showSearch, onHome, onSearch, onOpenDa
               onChange={(e) => setOrg(e.target.value)}
               className="h-9 border border-line border-r-0 px-2 bg-sheet text-sm"
             >
+              <option value="">{t("common.allSpecies")}</option>
               {ORGANISMS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
+                <option key={o} value={o}>
+                  {o}
                 </option>
               ))}
             </select>
-            <button className="h-9 px-4 rounded-r bg-ink text-paper text-sm font-semibold hover:bg-base-c">Ara</button>
+            <button className="h-9 px-4 rounded-r bg-ink text-paper text-sm font-semibold hover:bg-base-c">{t("common.search")}</button>
           </form>
         )}
+        <div className="ml-auto flex items-center gap-2">
+        <LanguageSwitch />
         <button
           onClick={onOpenData}
-          className="ml-auto h-8 px-3 border border-line rounded bg-paper hover:border-ink text-sm font-semibold whitespace-nowrap"
+          className="h-8 px-3 border border-line rounded bg-paper hover:border-ink text-sm font-semibold whitespace-nowrap"
         >
-          Ham veri
+          {t("common.rawData")}
         </button>
+        </div>
       </div>
     </header>
   );

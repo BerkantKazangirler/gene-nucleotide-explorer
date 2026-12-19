@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { ChromosomeBar } from "@/components/gene-map/ChromosomeBar";
 import { ExonInfo } from "@/components/gene-map/ExonInfo";
 import { downloadCanvasJpg } from "@/components/gene-map/exportCanvas";
@@ -21,16 +22,17 @@ interface Props {
 }
 
 export const DetailLayout = ({ geneId, onBack }: Props) => {
+  const { t } = useTranslation();
   const gene = useFetch<GeneSummary>(`/api/genes/${geneId}`);
   const structure = useFetch<GeneStructure>(`/api/genes/${geneId}/structure`);
 
   return (
     <div className="pt-4">
       <button onClick={onBack} className="text-sm text-link hover:underline">
-        Sonuçlara dön
+        {t("detail.back")}
       </button>
 
-      {gene.status === "loading" && <p className="mt-4 text-ink-soft">Gen bilgisi yükleniyor…</p>}
+      {gene.status === "loading" && <p className="mt-4 text-ink-soft">{t("detail.loadingGene")}</p>}
       {gene.status === "error" && (
         <div className="mt-4">
           <Notice tone="error">{gene.error}</Notice>
@@ -40,19 +42,18 @@ export const DetailLayout = ({ geneId, onBack }: Props) => {
 
       <section className="mt-8" aria-labelledby="map-title">
         <h2 id="map-title" className="text-lg font-semibold border-b border-line pb-1">
-          Gen yapısı
+          {t("detail.structureTitle")}
         </h2>
         <p className="mt-2 text-sm text-ink-soft max-w-3xl">
-          Ekzonlar sarmal üzerinde renkli bölgeler olarak gösterilir: mavi kısımlar proteine çevrilir (CDS), yeşil kısımlar
-          çevrilmez (UTR), sönük kısımlar introndur. Bir ekzon seçilerek o bölgenin baz çiftleri açılabilir.
+          {t("detail.structureIntro")}
         </p>
 
         <div className="mt-4">
-          {structure.status === "loading" && <PanelMessage>Gen yapısı NCBI'dan alınıyor…</PanelMessage>}
+          {structure.status === "loading" && <PanelMessage>{t("detail.loadingStructure")}</PanelMessage>}
           {structure.status === "error" && <PanelMessage tone="error">{structure.error}</PanelMessage>}
           {structure.status === "success" &&
             (structure.data.transcripts.length === 0 ? (
-              <PanelMessage>Bu gen için NCBI kaydında transkript (mRNA) bilgisi yok, harita çizilemiyor.</PanelMessage>
+              <PanelMessage>{t("detail.noTranscripts")}</PanelMessage>
             ) : (
               <GeneMap structure={structure.data} geneId={geneId} />
             ))}
@@ -61,54 +62,57 @@ export const DetailLayout = ({ geneId, onBack }: Props) => {
 
       {gene.status === "success" && gene.data.summary && (
         <section className="mt-8 max-w-4xl">
-          <h2 className="text-lg font-semibold border-b border-line pb-1">NCBI özeti</h2>
+          <h2 className="text-lg font-semibold border-b border-line pb-1">{t("detail.summaryTitle")}</h2>
           <p className="mt-2 leading-relaxed" lang="en">
             {gene.data.summary}
           </p>
-          <p className="mt-1 text-[13px] text-ink-soft">Metin NCBI Gene kaydından alınmıştır.</p>
+          <p className="mt-1 text-[13px] text-ink-soft">{t("detail.summaryNote")}</p>
         </section>
       )}
     </div>
   );
 };
 
-const GeneHeader = ({ gene }: { gene: GeneSummary }) => (
+const GeneHeader = ({ gene }: { gene: GeneSummary }) => {
+  const { t } = useTranslation();
+  return (
   <header className="mt-3">
     <h1 className="text-2xl font-bold">{gene.name}</h1>
     <p className="text-ink-soft">{gene.description}</p>
 
     <table className="mt-4 w-full max-w-4xl text-sm border-t border-line">
       <tbody>
-        <Row label="Gene ID">
+        <Row label={t("detail.rowGeneId")}>
           <a href={`https://www.ncbi.nlm.nih.gov/gene/${gene.id}`} target="_blank" rel="noreferrer">
             {gene.id}
           </a>
         </Row>
-        <Row label="Tür">
+        <Row label={t("detail.rowSpecies")}>
           <i>{gene.organism}</i>
           {gene.organism_common && <span className="text-ink-soft"> ({gene.organism_common})</span>}
         </Row>
-        {gene.other_aliases && <Row label="Diğer adları">{gene.other_aliases}</Row>}
-        <Row label="Kromozom bölgesi">{gene.map_location ?? gene.chromosome ?? "—"}</Row>
+        {gene.other_aliases && <Row label={t("detail.rowAliases")}>{gene.other_aliases}</Row>}
+        <Row label={t("detail.rowRegion")}>{gene.map_location ?? gene.chromosome ?? "—"}</Row>
         {gene.accession && gene.seq_start && (
-          <Row label="Genomik konum">
+          <Row label={t("detail.rowLocation")}>
             {gene.accession}: {formatNumber(gene.seq_start)}–{formatNumber(gene.seq_stop)},{" "}
-            {gene.strand === -1 ? "ters iplik" : "ileri iplik"}
+            {gene.strand === -1 ? t("detail.reverseStrand") : t("detail.forwardStrand")}
           </Row>
         )}
-        <Row label="Uzunluk">
+        <Row label={t("detail.rowLength")}>
           {formatLength(gene.length)}
-          {gene.exon_count > 0 && `, ${gene.exon_count} ekzon`}
+          {gene.exon_count > 0 && `, ${t("units.exons", { count: gene.exon_count })}`}
         </Row>
         {gene.chromosome_length && gene.seq_start && (
-          <Row label="Kromozom üzerindeki yeri">
+          <Row label={t("detail.rowChromosome")}>
             <ChromosomeBar gene={gene} />
           </Row>
         )}
       </tbody>
     </table>
   </header>
-);
+  );
+};
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <tr className="border-b border-line align-top">
@@ -128,6 +132,7 @@ type BasesState =
 const BASE_WINDOW = 60;
 
 const GeneMap = ({ structure, geneId }: { structure: GeneStructure; geneId: string }) => {
+  const { t } = useTranslation();
   const transcripts = useMemo(() => sortTranscripts(structure.transcripts), [structure]);
   const [selectedId, setSelectedId] = useState(transcripts[0].id);
   const [hovered, setHovered] = useState<HoverTarget | null>(null);
@@ -180,8 +185,8 @@ const GeneMap = ({ structure, geneId }: { structure: GeneStructure; geneId: stri
   const exportImage = async () => {
     const canvas = stage.current?.querySelector("canvas");
     if (!canvas) return;
-    const view_name = view === "helix" ? "cift-sarmal" : "iliski-agi";
-    await downloadCanvasJpg(canvas, `${structure.symbol ?? "gen"}-${selected.id}-${view_name}.jpg`);
+    const view_name = view === "helix" ? t("map.fileHelix") : t("map.fileGraph");
+    await downloadCanvasJpg(canvas, `${structure.symbol ?? t("map.fileGene")}-${selected.id}-${view_name}.jpg`);
   };
 
   const shared = {
@@ -208,44 +213,50 @@ const GeneMap = ({ structure, geneId }: { structure: GeneStructure; geneId: stri
     </>
   ) : view === "graph" ? (
     <>
-      <Legend color="#9fb4bd" dot>Transkript</Legend>
-      <Legend color={REGION_COLORS.cds} dot>Kodlayan ekzon</Legend>
-      <Legend color={REGION_COLORS.utr} dot>Kodlamayan ekzon</Legend>
-      <Legend color="#f2b134" dot>Protein</Legend>
+      <Legend color="#9fb4bd" dot>{t("map.legendTranscript")}</Legend>
+      <Legend color={REGION_COLORS.cds} dot>{t("map.legendCodingExon")}</Legend>
+      <Legend color={REGION_COLORS.utr} dot>{t("map.legendNoncodingExon")}</Legend>
+      <Legend color="#f2b134" dot>{t("map.legendProtein")}</Legend>
     </>
   ) : (
     <>
       <Legend color={REGION_COLORS.cds}>CDS</Legend>
       <Legend color={REGION_COLORS.utr}>UTR</Legend>
-      <Legend color={REGION_COLORS.intronLine} thin>İntron</Legend>
+      <Legend color={REGION_COLORS.intronLine} thin>{t("map.legendIntron")}</Legend>
     </>
   );
 
   let status: ReactNode;
-  if (view === "graph") status = "Aynı ekzonu kullanan transkriptler aynı düğüme bağlanır.";
-  else if (bases.status === "loading") status = `Ekzon ${bases.exon} bölgesinin dizisi NCBI'dan alınıyor…`;
+  if (view === "graph") status = t("map.graphHint");
+  else if (bases.status === "loading") status = t("map.loadingBases", { n: bases.exon });
   else if (bases.status === "error") status = <span className="text-base-t">{bases.error}</span>;
   else if (inBases && baseHover)
     status = (
       <>
-        Konum {formatNumber(baseHover.pos)}: <b style={{ color: BASE_COLORS[baseHover.base] }}>{baseHover.base}</b>
+        {t("map.position", { pos: formatNumber(baseHover.pos) })} <b style={{ color: BASE_COLORS[baseHover.base] }}>{baseHover.base}</b>
         {hydrogenBonds(baseHover.base) === 3 ? "≡" : "="}
-        <b style={{ color: BASE_COLORS[baseHover.pair] }}>{baseHover.pair}</b>, {hydrogenBonds(baseHover.base)} hidrojen bağı,{" "}
-        {baseHover.exon != null ? `ekzon ${baseHover.exon} (${baseHover.region === "cds" ? "CDS" : "UTR"})` : "intron"}
+        <b style={{ color: BASE_COLORS[baseHover.pair] }}>{baseHover.pair}</b>, {t("map.hbonds", { count: hydrogenBonds(baseHover.base) })},{" "}
+        {baseHover.exon != null
+          ? t("map.exonRegion", { n: baseHover.exon, region: baseHover.region === "cds" ? "CDS" : "UTR" })
+          : t("map.intron")}
       </>
     );
   else if (inBases)
-    status = `${formatNumber(bases.data.start)}–${formatNumber(bases.data.end)}, ${bases.data.sequence.length} baz çifti`;
-  else status = "Döndürmek için sürükleyin, yakınlaştırmak için kaydırın.";
+    status = t("map.windowInfo", {
+      start: formatNumber(bases.data.start),
+      end: formatNumber(bases.data.end),
+      count: bases.data.sequence.length,
+    });
+  else status = t("map.rotateHint");
 
   return (
     <div className="border border-line rounded">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 bg-sheet border-b border-line text-sm">
-        <div role="tablist" aria-label="Görünüm" className="flex gap-4">
+        <div role="tablist" aria-label={t("map.view")} className="flex gap-4">
           {(
             [
-              ["helix", "Çift sarmal"],
-              ["graph", "İlişki ağı"],
+              ["helix", t("map.helix")],
+              ["graph", t("map.graph")],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -262,35 +273,35 @@ const GeneMap = ({ structure, geneId }: { structure: GeneStructure; geneId: stri
         <div className="flex flex-wrap items-center gap-2 ml-auto">
           {transcripts.length > 1 && !inBases && (
             <label className="flex items-center gap-2">
-              <span className="text-ink-soft">Transkript</span>
+              <span className="text-ink-soft">{t("map.transcript")}</span>
               <select
                 value={selected.id}
                 onChange={(e) => selectTranscript(e.target.value)}
                 className="h-8 border border-line rounded px-1 bg-paper max-w-[14rem]"
               >
-                {transcripts.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.id} ({t.exons.length} ekzon)
+                {transcripts.map((tr) => (
+                  <option key={tr.id} value={tr.id}>
+                    {tr.id} ({t("units.exons", { count: tr.exons.length })})
                   </option>
                 ))}
               </select>
             </label>
           )}
-          <ToolButton onClick={exportImage}>JPG indir</ToolButton>
+          <ToolButton onClick={exportImage}>{t("map.downloadJpg")}</ToolButton>
           {inBases ? (
-            <ToolButton onClick={leaveBases}>Gen görünümüne dön</ToolButton>
+            <ToolButton onClick={leaveBases}>{t("map.backToGene")}</ToolButton>
           ) : (
             view === "helix" &&
             focusExon != null &&
             bases.status !== "loading" && (
-              <ToolButton onClick={() => showBases(focusExon)}>Ekzon {focusExon} baz çiftleri</ToolButton>
+              <ToolButton onClick={() => showBases(focusExon)}>{t("map.exonBases", { n: focusExon })}</ToolButton>
             )
           )}
         </div>
       </div>
 
       <div ref={stage} className="relative h-[320px] sm:h-[520px] bg-stage text-[#d9e5ea]">
-        <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm">Yükleniyor…</div>}>
+        <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm">{t("common.loading")}</div>}>
           {view === "helix" ? (
             <GeneScene
               length={structure.length}
@@ -303,7 +314,7 @@ const GeneMap = ({ structure, geneId }: { structure: GeneStructure; geneId: stri
               onHoverBase={setBaseHover}
             />
           ) : (
-            <GeneGraph symbol={structure.symbol ?? "Gen"} {...shared} />
+            <GeneGraph symbol={structure.symbol ?? t("common.gene")} {...shared} />
           )}
         </Suspense>
       </div>

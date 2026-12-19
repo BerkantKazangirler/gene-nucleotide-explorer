@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { Transcript } from "@/types";
 import { formatNumber, niceStep } from "@/utils/format";
 import { transcriptBlocks, type HoverTarget } from "./geometry";
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export const GeneTrack = ({ length, transcripts, selectedId, hovered, pinned, onHover, onPin, onSelectTranscript }: Props) => {
+  const { t: tl } = useTranslation();
   const x = (pos: number) => LABEL_W + ((pos - 1) / length) * (VB_W - LABEL_W - PAD_X);
   const ticks = useMemo(() => {
     const step = niceStep(length);
@@ -37,7 +39,7 @@ export const GeneTrack = ({ length, transcripts, selectedId, hovered, pinned, on
         viewBox={`0 0 ${VB_W} ${height}`}
         className="w-full min-w-[640px] block"
         role="img"
-        aria-label="Transkriptlerin düz haritası"
+        aria-label={tl("map.ariaTrack")}
         onMouseLeave={() => onHover(null)}
       >
         <line x1={x(1)} x2={x(length)} y1={RULER_H - 8} y2={RULER_H - 8} stroke="var(--color-line)" />
@@ -97,7 +99,7 @@ export const GeneTrack = ({ length, transcripts, selectedId, hovered, pinned, on
                       onPin({ transcriptId: t.id, exon: e.number });
                     }}
                   >
-                    <title>{`${t.id} ekzon ${e.number}: ${formatNumber(e.start)}–${formatNumber(e.end)}`}</title>
+                    <title>{tl("map.trackExonTitle", { id: t.id, n: e.number, start: formatNumber(e.start), end: formatNumber(e.end) })}</title>
                   </rect>
                 );
               })}
