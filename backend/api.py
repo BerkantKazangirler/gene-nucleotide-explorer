@@ -10,36 +10,43 @@ refind: ReFind = None
 
 
 class ApiError(Exception):
-    def __init__(self, message: str, status: int = 400):
+    def __init__(self, message: str, status: int = 400, code: str = "bad_request", params: dict = None):
         super().__init__(message)
         self.message = message
         self.status = status
+        self.code = code
+        self.params = params or {}
+
+
+def error_body(message: str, code: str, params: dict = None) -> dict:
+    """`error` keeps the Turkish text; `code` and `params` let the front end translate it."""
+    return {"error": message, "code": code, "params": params or {}}
 
 
 @api.errorhandler(ApiError)
 def _api_error(e: ApiError):
-    return jsonify({"error": e.message}), e.status
+    return jsonify(error_body(e.message, e.code, e.params)), e.status
 
 
 @api.errorhandler(NCBIError)
 def _ncbi_error(e: NCBIError):
-    return jsonify({"error": str(e)}), 502
+    return jsonify(error_body(str(e), e.code, e.params)), 502
 
 
 def _int_arg(name: str, default=None, minimum=None, maximum=None):
     raw = request.args.get(name)
     if raw is None or raw == "":
         if default is None:
-            raise ApiError(f"'{name}' parametresi gerekli")
+            raise ApiError(f"'{name}' parametresi gerekli", code="param_required", params={"name": name})
         return default
     try:
         value = int(raw)
     except ValueError:
-        raise ApiError(f"'{name}' bir tam sayı olmalı")
+        raise ApiError(f"'{name}' bir tam sayı olmalı", code="param_not_integer", params={"name": name})
     if minimum is not None and value < minimum:
-        raise ApiError(f"'{name}' en az {minimum} olmalı")
+        raise ApiError(f"'{name}' en az {minimum} olmalı", code="param_too_small", params={"name": name, "min": minimum})
     if maximum is not None and value > maximum:
-        raise ApiError(f"'{name}' en fazla {maximum} olmalı")
+        raise ApiError(f"'{name}' en fazla {maximum} olmalı", code="param_too_large", params={"name": name, "max": maximum})
     return value
 
 
@@ -47,8 +54,8 @@ def _summary_or_404(gene_id: int) -> dict:
     try:
         return refind.gene_summary_json(gene_id)
     except NCBIError as e:
-        if "bulunamadı" in str(e):
-            raise ApiError(str(e), 404)
+        if e.code == "gene_not_found":
+            raise ApiError(str(e), 404, e.code, e.params)
         raise
 
 
@@ -60,12 +67,12 @@ def _chromosome_length(summary: dict):
 
 def _window(summary: dict):
     if not summary.get("length"):
-        raise ApiError("Bu genin genomik konumu yok", 404)
+        raise ApiError("Bu genin genomik konumu yok", 404, "no_genomic_location")
     length = summary["length"]
     start = _int_arg("start", default=1, minimum=1, maximum=length)
     end = _int_arg("end", default=min(length, start + 999), minimum=start, maximum=length)
     if end - start + 1 > MAX_WINDOW:
-        raise ApiError(f"Pencere en fazla {MAX_WINDOW} baz olabilir")
+        raise ApiError(f"Pencere en fazla {MAX_WINDOW} baz olabilir", code="window_too_large", params={"max": MAX_WINDOW})
     return start, end
 
 
@@ -78,7 +85,7 @@ def health():
 def search():
     q = (request.args.get("q") or "").strip()
     if not q:
-        raise ApiError("'q' parametresi gerekli")
+        raise ApiError("'q' parametresi gerekli", code="param_required", params={"name": "q"})
     organism = (request.args.get("organism") or "").strip()
     limit = _int_arg("limit", default=10, minimum=1, maximum=MAX_RESULTS)
 
@@ -136,7 +143,7 @@ def sites(gene_id: int):
     names = [n.strip() for n in (request.args.get("enzymes") or "").split(",") if n.strip()]
     unknown = [n for n in names if n not in refind.enzymes]
     if unknown:
-        raise ApiError(f"Bilinmeyen enzim: {', '.join(unknown)}")
+        raise ApiError(f"Bilinmeyen enzim: {', '.join(unknown)}", code="unknown_enzyme", params={"names": ", ".join(unknown)})
     names = names or COMMON_ENZYMES
 
     seq = refind.gene_window_sequence(summary, start, end)

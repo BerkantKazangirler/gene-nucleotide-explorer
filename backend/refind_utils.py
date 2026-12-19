@@ -30,7 +30,12 @@ COMMON_ENZYMES = [
 
 
 class NCBIError(Exception):
-    pass
+    """NCBI-side failure. `code` and `params` let the front end show the message in its own language."""
+
+    def __init__(self, message: str, code: str = "ncbi_error", params: dict = None):
+        super().__init__(message)
+        self.code = code
+        self.params = params or {}
 
 
 _RANGE_RE = re.compile(r"^(<?)(\d+)(?:(\.\.|\^)(>?)(\d+))?(>?)$")
@@ -156,12 +161,12 @@ class ReFind:
             try:
                 r = self.session.get(url, params=params, timeout=timeout)
             except requests.RequestException as e:
-                raise NCBIError(f"NCBI'a ulaşılamadı: {e}") from e
+                raise NCBIError(f"NCBI'a ulaşılamadı: {e}", "ncbi_unreachable") from e
             if r.status_code == 429 and attempt == 0:
                 time.sleep(1.0)
                 continue
             if not r.ok:
-                raise NCBIError(f"NCBI {r.status_code} döndürdü ({endpoint})")
+                raise NCBIError(f"NCBI {r.status_code} döndürdü ({endpoint})", "ncbi_http", {"status": r.status_code})
             break
 
         self._cache[key] = r.text
@@ -297,7 +302,7 @@ class ReFind:
     def gene_summary_json(self, gene_id: int) -> dict:
         found = self.gene_summaries([gene_id])
         if not found:
-            raise NCBIError(f"GeneID {gene_id} bulunamadı")
+            raise NCBIError(f"GeneID {gene_id} bulunamadı", "gene_not_found", {"id": gene_id})
         return found[0]
 
     @staticmethod
@@ -365,7 +370,7 @@ class ReFind:
         lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.startswith(">")]
         seq = "".join(lines).upper()
         if not seq:
-            raise NCBIError("Dizi boş döndü.")
+            raise NCBIError("Dizi boş döndü.", "ncbi_empty_sequence")
         return seq
 
     def get_gene_features(self, accession: str, start: int, stop: int, timeout: int = 30) -> List[dict]:
@@ -376,7 +381,7 @@ class ReFind:
         try:
             root = ET.fromstring(self._get("efetch.fcgi", params, timeout=timeout))
         except ET.ParseError as e:
-            raise NCBIError(f"NCBI cevabı çözümlenemedi: {e}") from e
+            raise NCBIError(f"NCBI cevabı çözümlenemedi: {e}", "ncbi_parse") from e
 
         features = []
         feature_table = root.find(".//GBSeq_feature-table")
@@ -407,7 +412,7 @@ class ReFind:
     def gene_structure(self, gene_id: int) -> dict:
         summary = self.gene_summary_json(gene_id)
         if not summary.get("seq_start"):
-            raise NCBIError("Bu genin genomik konumu yok.")
+            raise NCBIError("Bu genin genomik konumu yok.", "no_genomic_location")
         length = summary["length"]
         minus = summary["strand"] == -1
         symbol = summary.get("name")

@@ -46,13 +46,13 @@ def index():
 
 @app.errorhandler(HTTPException)
 def http_error(e: HTTPException):
-    return jsonify({"error": e.description}), e.code
+    return jsonify({"error": e.description, "code": "http_error", "params": {"status": e.code}}), e.code
 
 
 @app.errorhandler(Exception)
 def unexpected_error(e: Exception):
     app.logger.exception(e)
-    return jsonify({"error": "Sunucuda beklenmeyen bir hata oluştu."}), 500
+    return jsonify({"error": "Sunucuda beklenmeyen bir hata oluştu.", "code": "server_error", "params": {}}), 500
 
 
 if __name__ == "__main__":

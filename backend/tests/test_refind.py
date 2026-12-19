@@ -225,6 +225,15 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/genes/999/sites?enzymes=Yok").status_code, 400)
         self.assertEqual(self.client.get("/api/genes/999/sequence?start=1&end=9000").status_code, 400)
 
+    def test_errors_carry_code_and_params(self):
+        body = self.client.get("/api/search").get_json()
+        self.assertEqual((body["code"], body["params"]), ("param_required", {"name": "q"}))
+        body = self.client.get("/api/genes/999/sites?enzymes=Yok").get_json()
+        self.assertEqual((body["code"], body["params"]), ("unknown_enzyme", {"names": "Yok"}))
+        self.assertIn("error", body)
+        body = self.client.get("/yok").get_json()
+        self.assertEqual((body["code"], body["params"]), ("http_error", {"status": 404}))
+
 
 def _gbxml(features):
     parts = []
