@@ -1,12 +1,14 @@
-const nf = new Intl.NumberFormat("tr-TR");
+import i18n, { numberLocale } from "@/i18n";
 
-export const formatNumber = (n: number | null | undefined) => (n == null ? "—" : nf.format(n));
+const nf = () => new Intl.NumberFormat(numberLocale());
+
+export const formatNumber = (n: number | null | undefined) => (n == null ? "—" : nf().format(n));
 
 export function formatLength(n: number | null | undefined): string {
   if (n == null) return "—";
-  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} Mb`;
-  if (n >= 1_000) return `${(n / 1_000).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} kb`;
-  return `${nf.format(n)} baz`;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString(numberLocale(), { maximumFractionDigits: 2 })} Mb`;
+  if (n >= 1_000) return `${(n / 1_000).toLocaleString(numberLocale(), { maximumFractionDigits: 1 })} kb`;
+  return i18n.t("units.bases", { n: nf().format(n) });
 }
 
 export function niceStep(span: number, targetTicks = 8): number {

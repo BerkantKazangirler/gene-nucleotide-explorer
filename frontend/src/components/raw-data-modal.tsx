@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import { numberLocale } from "@/i18n";
 import { getApiLog, subscribeApi, type ApiLogEntry } from "@/utils/apiLog";
-import { formatNumber } from "@/utils/format";
 
 interface Props {
   open: boolean;
   onClose: () => void;
 }
 
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("tr-TR");
-
-const sizeOf = (text: string) => (text.length < 1024 ? `${text.length} karakter` : `${(text.length / 1024).toFixed(1)} KB`);
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(numberLocale());
 
 export const RawDataModal = ({ open, onClose }: Props) => {
+  const { t } = useTranslation();
+  const sizeOf = (text: string) =>
+    text.length < 1024 ? t("raw.chars", { count: text.length }) : `${(text.length / 1024).toFixed(1)} KB`;
   const ref = useRef<HTMLDialogElement>(null);
   const entries = useSyncExternalStore(subscribeApi, getApiLog);
   const [picked, setPicked] = useState<number | null>(null);
@@ -50,20 +52,20 @@ export const RawDataModal = ({ open, onClose }: Props) => {
       <div className="flex items-center justify-between gap-4 px-4 py-3 border-b border-line bg-sheet">
         <div>
           <h2 id="raw-title" className="font-semibold">
-            Gelen API verisi
+            {t("raw.title")}
           </h2>
           <p className="text-[13px] text-ink-soft">
-            Bu oturumda alınan {formatNumber(entries.length)} yanıt (en yeni üstte, en fazla 60 kayıt)
+            {t("raw.subtitle", { count: entries.length })}
           </p>
         </div>
         <button onClick={onClose} className="h-8 px-3 border border-line rounded bg-paper hover:border-ink text-sm font-semibold">
-          Kapat
+          {t("raw.close")}
         </button>
       </div>
 
       {entries.length === 0 ? (
         <div className="flex-1 grid place-items-center p-8 text-center text-ink-soft text-sm">
-          Henüz API yanıtı yok. Bir arama yapın veya bir gen açın.
+          {t("raw.empty")}
         </div>
       ) : (
         <div className="flex-1 min-h-0 grid md:grid-cols-[300px_1fr]">
@@ -79,7 +81,7 @@ export const RawDataModal = ({ open, onClose }: Props) => {
                   >
                     <span className="flex items-center gap-2">
                       <span className={`font-mono text-xs font-bold ${e.ok ? "text-base-a" : "text-base-t"}`}>
-                        {e.status ?? "ağ"}
+                        {e.status ?? t("raw.network")}
                       </span>
                       <span className="text-ink-soft text-xs">{timeOf(e.at)}</span>
                       <span className="text-ink-soft text-xs ml-auto">{e.ms} ms</span>
@@ -105,7 +107,7 @@ export const RawDataModal = ({ open, onClose }: Props) => {
                     onClick={copy}
                     className="h-8 px-3 border border-line rounded bg-paper hover:border-ink font-semibold whitespace-nowrap"
                   >
-                    {copied ? "Kopyalandı" : "JSON'u kopyala"}
+                    {copied ? t("raw.copied") : t("raw.copy")}
                   </button>
                 </div>
                 <pre className="flex-1 min-h-0 overflow-auto p-3 text-xs leading-5 font-mono bg-paper whitespace-pre">{text}</pre>
