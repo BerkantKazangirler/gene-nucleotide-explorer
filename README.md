@@ -2,7 +2,7 @@
 
 A web-based tool that gives access to gene information and nucleotide sequences from NCBI databases through a single interface, without requiring technical knowledge.
 
-**Live demo:** [gne.berkantkazangirler.tech](https://gne.berkantkazangirler.tech/?lang=en)
+**Live demo:** [gne.berkantkazangirler.com](https://gne.berkantkazangirler.com/?lang=en)
 
 This project is carried out at Karabük University under the **TÜBİTAK 2209-A University Students Research Projects Support Program**.
 
@@ -34,7 +34,7 @@ Optional environment variables:
 
 - `NCBI_API_KEY`: raises the NCBI rate limit from 3 to 10 requests per second.
 - `NCBI_EMAIL`: the contact address NCBI asks to be sent with each request.
-- `CORS_ORIGINS`: comma-separated origins allowed to call the API from a browser (e.g. `https://gne.berkantkazangirler.tech`). Defaults to `*` (any origin).
+- `CORS_ORIGINS`: comma-separated origins allowed to call the API from a browser (e.g. `https://gne.berkantkazangirler.com`). Defaults to `*` (any origin).
 
 **Front end:**
 
@@ -47,7 +47,7 @@ npm run dev                        # http://localhost:5173
 The API address is read from the `VITE_API_URL` variable:
 
 - Development: `frontend/.env` (see `frontend/.env.example`, `http://127.0.0.1:5000`)
-- Production build: `frontend/.env.production` (`https://gne-api.berkantkazangirler.tech`)
+- Production build: `frontend/.env.production` (`https://gne-api.berkantkazangirler.com`)
 
 The variable is embedded in the code at build time, so the front end must be rebuilt if the address changes.
 
@@ -79,7 +79,7 @@ All gene coordinates are in the gene's own reading direction (5′→3′), star
 
 ## 🌐 Language Support (TR / EN)
 
-The interface is available in Turkish and English. Switch the language with the **TR | EN** toggle in the top bar; the choice is saved in the browser. On the first visit, the site opens in Turkish if the browser language is Turkish and in English otherwise. Add `?lang=en` or `?lang=tr` to the address to choose a language directly (for example, `https://gne.berkantkazangirler.tech/?lang=en`).
+The interface is available in Turkish and English. Switch the language with the **TR | EN** toggle in the top bar; the choice is saved in the browser. On the first visit, the site opens in Turkish if the browser language is Turkish and in English otherwise. Add `?lang=en` or `?lang=tr` to the address to choose a language directly (for example, `https://gne.berkantkazangirler.com/?lang=en`).
 
 The texts live in `frontend/src/i18n/locales/` (`tr.ts`, `en.ts`). When you add a new text, add its key to both files; a missing key causes a TypeScript error during `npm run build`.
 
