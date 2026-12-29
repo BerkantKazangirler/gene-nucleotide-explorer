@@ -209,9 +209,9 @@ class ApiTest(unittest.TestCase):
             self.assertIn("error", r.get_json())
 
     def test_cors_header(self):
-        r = self.client.get("/api/health", headers={"Origin": "https://gne.berkantkazangirler.tech"})
+        r = self.client.get("/api/health", headers={"Origin": "https://gne.berkantkazangirler.com"})
         self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
-        r = self.client.options("/api/search", headers={"Origin": "https://gne.berkantkazangirler.tech"})
+        r = self.client.options("/api/search", headers={"Origin": "https://gne.berkantkazangirler.com"})
         self.assertIn("GET", r.headers.get("Access-Control-Allow-Methods", ""))
 
     def test_unexpected_error_is_json(self):
